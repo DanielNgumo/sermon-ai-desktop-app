@@ -1,0 +1,112 @@
+word,digit,language
+imwe,1,kik
+ĩmwe,1,kik
+igiri,2,kik
+igĩrĩ,2,kik
+ithatu,3,kik
+ithatũ,3,kik
+inya,4,kik
+ithano,5,kik
+ithathatu,6,kik
+ithathatũ,6,kik
+mugwanja,7,kik
+mũgwanja,7,kik
+inana,8,kik
+ĩnana,8,kik
+kenda,9,kik
+ikumi,10,kik
+ikũmi,10,kik
+ikumi na imwe,11,kik
+ikũmi na ĩmwe,11,kik
+ikumi na igiri,12,kik
+ikũmi na igĩrĩ,12,kik
+ikumi na ithatu,13,kik
+ikũmi na ithatũ,13,kik
+ikumi na inya,14,kik
+ikũmi na inya,14,kik
+ikumi na ithano,15,kik
+ikũmi na ithano,15,kik
+ikumi na ithathatu,16,kik
+ikũmi na ithathatũ,16,kik
+ikumi na mugwanja,17,kik
+ikũmi na mũgwanja,17,kik
+ikumi na inana,18,kik
+ikũmi na ĩnana,18,kik
+ikumi na kenda,19,kik
+ikũmi na kenda,19,kik
+mirongo igiri,20,kik
+mĩrongo ĩgĩrĩ,20,kik
+mirongo ithatu,30,kik
+mĩrongo ĩthatũ,30,kik
+mirongo ina,40,kik
+mĩrongo ĩna,40,kik
+mirongo ithano,50,kik
+mĩrongo ĩthano,50,kik
+mirongo ithathatu,60,kik
+mĩrongo ĩthathatũ,60,kik
+mirongo mugwanja,70,kik
+mĩrongo mũgwanja,70,kik
+mirongo inana,80,kik
+mĩrongo ĩnana,80,kik
+mirongo kenda,90,kik
+mĩrongo kenda,90,kik
+igana,100,kik
+igana rimwe,100,kik
+igana rĩmwe,100,kik
+one,1,en
+two,2,en
+three,3,en
+four,4,en
+five,5,en
+six,6,en
+seven,7,en
+eight,8,en
+nine,9,en
+ten,10,en
+eleven,11,en
+twelve,12,en
+thirteen,13,en
+fourteen,14,en
+fifteen,15,en
+sixteen,16,en
+seventeen,17,en
+eighteen,18,en
+nineteen,19,en
+twenty,20,en
+thirty,30,en
+forty,40,en
+fifty,50,en
+sixty,60,en
+seventy,70,en
+eighty,80,en
+ninety,90,en
+hundred,100,en
+moja,1,sw
+mbili,2,sw
+tatu,3,sw
+nne,4,sw
+tano,5,sw
+sita,6,sw
+saba,7,sw
+nane,8,sw
+tisa,9,sw
+kumi,10,sw
+kumi na moja,11,sw
+kumi na mbili,12,sw
+kumi na tatu,13,sw
+kumi na nne,14,sw
+kumi na tano,15,sw
+kumi na sita,16,sw
+kumi na saba,17,sw
+kumi na nane,18,sw
+kumi na tisa,19,sw
+ishirini,20,sw
+thelathini,30,sw
+arobaini,40,sw
+hamsini,50,sw
+sitini,60,sw
+sabini,70,sw
+themanini,80,sw
+tisini,90,sw
+mia,100,sw
+mia moja,100,sw

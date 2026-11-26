@@ -1,10 +1,11 @@
 """
 app.refs — Reference parser.
-Detects patterns like "Johana 3:16", "Genesis iria na ikumi", etc.
+Detects patterns like "Johana 3:16", "Genesis iria na ikumi", "Johana ithatu ikũmi na ithathatũ", etc.
 Maps Kikuyu / English / Swahili book names to canonical book IDs.
 """
 from __future__ import annotations
 
+import csv
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,26 +26,49 @@ class VerseRef:
 
 
 # ---------------------------------------------------------------------------
-# Number-word maps (extend with Kikuyu words gathered from native speakers)
+# Number-word maps (English, Swahili, Kikuyu)
 # ---------------------------------------------------------------------------
 
-_DIGIT_WORDS_EN: dict[str, int] = {
-    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-    # … extend
-}
-
-_DIGIT_WORDS_KIK: dict[str, int] = {
-    # TODO: fill with native Kikuyu number words
-    "imwe": 1, "igiri": 2, "ithatu": 3, "inya": 4, "ithano": 5,
-}
+_NUMBERS_CSV_PATH = Path(__file__).parent.parent.parent / "data" / "numbers.csv"
 
 
-def words_to_digits(text: str) -> str:
-    """Replace number words with ASCII digits (best-effort)."""
-    combined = {**_DIGIT_WORDS_EN, **_DIGIT_WORDS_KIK}
-    for word, digit in sorted(combined.items(), key=lambda x: -len(x[0])):
-        text = re.sub(rf"\b{re.escape(word)}\b", str(digit), text, flags=re.IGNORECASE)
+def load_number_words(csv_path: Optional[Path] = None) -> dict[str, int]:
+    """Load spoken number words from CSV if available, with built-in fallbacks."""
+    path = csv_path or _NUMBERS_CSV_PATH
+    numbers: dict[str, int] = {}
+    if path.exists():
+        with open(path, "r", encoding="utf-8") as fh:
+            reader = csv.DictReader(fh)
+            for row in reader:
+                word = row["word"].strip().lower()
+                try:
+                    numbers[word] = int(row["digit"])
+                except ValueError:
+                    pass
+    if not numbers:
+        # Fallback dictionary if CSV not found
+        numbers = {
+            "imwe": 1, "ĩmwe": 1, "igiri": 2, "igĩrĩ": 2, "ithatu": 3, "ithatũ": 3,
+            "inya": 4, "ithano": 5, "ithathatu": 6, "ithathatũ": 6, "mugwanja": 7,
+            "mũgwanja": 7, "inana": 8, "ĩnana": 8, "kenda": 9, "ikumi": 10, "ikũmi": 10,
+            "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+            "eight": 8, "nine": 9, "ten": 10, "sixteen": 16,
+            "moja": 1, "mbili": 2, "tatu": 3, "nne": 4, "tano": 5, "sita": 6, "saba": 7,
+            "nane": 8, "tisa": 9, "kumi": 10,
+        }
+    return numbers
+
+
+_DEFAULT_NUMBERS = load_number_words()
+
+
+def words_to_digits(text: str, number_map: Optional[dict[str, int]] = None) -> str:
+    """Replace spoken number words and phrases with ASCII digits (best-effort)."""
+    mapping = number_map if number_map is not None else _DEFAULT_NUMBERS
+    # Sort phrases by length descending so "ikũmi na ithathatũ" replaces before "ikũmi"
+    for phrase, digit in sorted(mapping.items(), key=lambda x: -len(x[0])):
+        pattern = rf"(?<!\w){re.escape(phrase)}(?!\w)"
+        text = re.sub(pattern, str(digit), text, flags=re.IGNORECASE)
     return text
 
 
@@ -52,7 +76,7 @@ def words_to_digits(text: str) -> str:
 # Reference extraction
 # ---------------------------------------------------------------------------
 
-#  Matches: <book-alias> <chapter> : <verse>   or   <book-alias> <chapter> <verse>
+# Matches: <book-alias> <chapter> : <verse>   or   <book-alias> <chapter> <verse>
 _REF_RE = re.compile(
     r"(?P<book>[A-Za-zÀ-ÖØ-öø-ÿĩũĨŨ]+(?:\s+[A-Za-z]+)?)"   # book name (1–2 tokens)
     r"\s+"
@@ -68,11 +92,16 @@ class ReferenceParser:
     Requires an *alias_map*: lowercased alias → book_id (int 1–66).
     """
 
-    def __init__(self, alias_map: dict[str, int]) -> None:
+    def __init__(
+        self,
+        alias_map: dict[str, int],
+        number_map: Optional[dict[str, int]] = None,
+    ) -> None:
         self._aliases = {k.lower(): v for k, v in alias_map.items()}
+        self._number_map = number_map
 
     def parse(self, text: str) -> list[VerseRef]:
-        text = words_to_digits(text)
+        text = words_to_digits(text, self._number_map)
         results: list[VerseRef] = []
         for m in _REF_RE.finditer(text):
             book_key = m.group("book").strip().lower()

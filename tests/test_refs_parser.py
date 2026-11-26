@@ -1,15 +1,17 @@
 """
-tests/test_refs_parser.py — unit tests for the reference parser.
+tests/test_refs_parser.py — unit tests for the reference parser and number word converter.
 """
+from pathlib import Path
 import pytest
-from app.refs.parser import ReferenceParser, VerseRef
+from app.refs.parser import ReferenceParser, VerseRef, words_to_digits, load_number_words
 
 
 ALIASES = {
     "johana": 43,       # John
     "john": 43,
+    "yohana": 43,
     "genesis": 1,
-    "mwanzo": 1,        # Kikuyu for Genesis
+    "mwanzo": 1,        # Kikuyu / Swahili for Genesis
 }
 
 
@@ -45,3 +47,59 @@ def test_no_match_returns_empty(parser):
 def test_number_words_converted(parser):
     refs = parser.parse("John three 16")
     assert refs[0].chapter == 3
+
+
+def test_kikuyu_spoken_numbers(parser):
+    refs = parser.parse("Johana ithatu 16")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_kikuyu_compound_numbers(parser):
+    # ikũmi na ithathatũ = 16
+    refs = parser.parse("Johana ithatu ikũmi na ithathatũ")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_kikuyu_numbers_without_diacritics(parser):
+    refs = parser.parse("Mwanzo imwe imwe")
+    assert len(refs) == 1
+    assert refs[0].book_id == 1
+    assert refs[0].chapter == 1
+    assert refs[0].verse == 1
+
+
+def test_swahili_spoken_numbers(parser):
+    refs = parser.parse("Yohana tatu kumi na sita")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_english_spoken_numbers(parser):
+    refs = parser.parse("John three sixteen")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_words_to_digits_standalone():
+    converted = words_to_digits("thoma Johana ithatu ikumi na ithathatu")
+    assert "3" in converted
+    assert "16" in converted
+
+
+def test_load_number_words_from_csv():
+    csv_path = Path(__file__).parent.parent / "data" / "numbers.csv"
+    assert csv_path.exists()
+    numbers = load_number_words(csv_path)
+    assert numbers.get("ikũmi na ithathatũ") == 16
+    assert numbers.get("kumi na sita") == 16
+    assert numbers.get("sixteen") == 16
