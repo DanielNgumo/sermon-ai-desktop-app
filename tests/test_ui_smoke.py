@@ -131,3 +131,24 @@ def test_operator_window_auto_mode(qapp, test_cfg, mock_db):
 
     op._projection.hide()
     op.close()
+
+
+def test_operator_window_about_dialog(qapp, test_cfg, mock_db, monkeypatch):
+    """OperatorWindow About dialog contains the required Biblica CC BY-SA 4.0 license attribution."""
+    from PySide6.QtWidgets import QMessageBox
+
+    about_calls = []
+
+    def mock_about(parent, title, text):
+        about_calls.append((title, text))
+
+    monkeypatch.setattr(QMessageBox, "about", mock_about)
+
+    op = OperatorWindow(cfg=test_cfg, db=mock_db)
+    op._on_about()
+    assert len(about_calls) == 1
+    title, text = about_calls[0]
+    assert "Biblica" in text
+    assert "CC BY-SA 4.0" in text
+    assert "2013" in text
+    op.close()

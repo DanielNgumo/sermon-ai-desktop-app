@@ -103,6 +103,10 @@ class OperatorWindow(QMainWindow):
         self._mode_combo.setCurrentText(mode.capitalize())
         ctrl_row.addWidget(self._mode_combo)
         ctrl_row.addStretch()
+
+        self._btn_about = QPushButton("About / License")
+        self._btn_about.clicked.connect(self._on_about)
+        ctrl_row.addWidget(self._btn_about)
         root.addLayout(ctrl_row)
 
         # Connections
@@ -175,6 +179,24 @@ class OperatorWindow(QMainWindow):
     def _on_reject(self) -> None:
         self._candidate_list.clearSelection()
         self._projection.hide()
+
+    @Slot()
+    def _on_about(self) -> None:
+        from PySide6.QtWidgets import QMessageBox
+
+        QMessageBox.about(
+            self,
+            "About — Kikuyu Sermon Scripture Detection",
+            "<h3>Kikuyu Sermon Scripture Detection System</h3>"
+            "<p><b>Version:</b> 1.0 (Desktop Edition)</p>"
+            "<p>A real-time scripture detection and projection system for Kikuyu church sermons.</p>"
+            "<hr/>"
+            "<p><b>Biblica License &amp; Attribution:</b><br/>"
+            "The Kikuyu text is the <i>Biblica Open Kikuyu Holy Word of God</i>, "
+            "copyright &copy; 2013 Biblica, Inc., released under "
+            "<b>Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)</b>.<br/>"
+            "Source: ebible.org</p>",
+        )
 
     # ------------------------------------------------------------------
     def keyPressEvent(self, event) -> None:  # noqa: ANN001
