@@ -1,0 +1,264 @@
+book_id,alias,lang
+1,Mwanzo,kik
+1,Kĩambĩrĩria,kik
+1,Genesis,en
+1,Gen,en
+1,Mwanzo,sw
+2,Kutoka,kik
+2,Kutoka,sw
+2,Exodus,en
+2,Ex,en
+2,Exo,en
+3,Mambo ya Walawi,kik
+3,Walawi,kik
+3,Walawi,sw
+3,Leviticus,en
+3,Lev,en
+4,Hesabu,kik
+4,Hesabu,sw
+4,Numbers,en
+4,Num,en
+5,Kumbukumbu,kik
+5,Kumbukumbu la Torati,sw
+5,Deuteronomy,en
+5,Deut,en
+5,Deu,en
+6,Yoshua,kik
+6,Yoshua,sw
+6,Joshua,en
+6,Josh,en
+7,Wavyaji,kik
+7,Waamuzi,sw
+7,Judges,en
+7,Judg,en
+8,Ruthi,kik
+8,Ruthi,sw
+8,Ruth,en
+9,1 Samweli,kik
+9,1 Samueli,sw
+9,1 Samuel,en
+9,1Sam,en
+10,2 Samweli,kik
+10,2 Samueli,sw
+10,2 Samuel,en
+10,2Sam,en
+11,1 Wafalme,kik
+11,1 Wafalme,sw
+11,1 Kings,en
+11,1Ki,en
+12,2 Wafalme,kik
+12,2 Wafalme,sw
+12,2 Kings,en
+12,2Ki,en
+13,1 Mambo ya Nyakati,kik
+13,1 Mambo ya Nyakati,sw
+13,1 Chronicles,en
+13,1Chr,en
+14,2 Mambo ya Nyakati,kik
+14,2 Mambo ya Nyakati,sw
+14,2 Chronicles,en
+14,2Chr,en
+15,Ezira,kik
+15,Ezra,sw
+15,Ezra,en
+16,Nehemia,kik
+16,Nehemia,sw
+16,Nehemiah,en
+16,Neh,en
+17,Esta,kik
+17,Esta,sw
+17,Esther,en
+17,Est,en
+18,Ayubu,kik
+18,Ayubu,sw
+18,Job,en
+19,Zaburi,kik
+19,Zaburi,sw
+19,Psalms,en
+19,Psalm,en
+19,Ps,en
+20,Mithali,kik
+20,Mithali,sw
+20,Proverbs,en
+20,Prov,en
+21,Mhubiri,kik
+21,Mhubiri,sw
+21,Ecclesiastes,en
+21,Eccl,en
+22,Wimbo wa Sulemani,kik
+22,Wimbo wa Sulemani,sw
+22,Song of Solomon,en
+22,Song,en
+22,SOS,en
+23,Isaya,kik
+23,Isaya,sw
+23,Isaiah,en
+23,Isa,en
+24,Yeremia,kik
+24,Yeremia,sw
+24,Jeremiah,en
+24,Jer,en
+25,Maombolezo,kik
+25,Maombolezo,sw
+25,Lamentations,en
+25,Lam,en
+26,Ezekieli,kik
+26,Ezekieli,sw
+26,Ezekiel,en
+26,Ezek,en
+27,Danieli,kik
+27,Danieli,sw
+27,Daniel,en
+27,Dan,en
+28,Hosea,kik
+28,Hosea,sw
+28,Hosea,en
+29,Yoeli,kik
+29,Yoeli,sw
+29,Joel,en
+30,Amosi,kik
+30,Amosi,sw
+30,Amos,en
+31,Obadia,kik
+31,Obadia,sw
+31,Obadiah,en
+31,Obad,en
+32,Yona,kik
+32,Yona,sw
+32,Jonah,en
+32,Jon,en
+33,Mika,kik
+33,Mika,sw
+33,Micah,en
+33,Mic,en
+34,Nahumu,kik
+34,Nahumu,sw
+34,Nahum,en
+35,Habakuki,kik
+35,Habakuki,sw
+35,Habakkuk,en
+35,Hab,en
+36,Sefania,kik
+36,Sefania,sw
+36,Zephaniah,en
+36,Zeph,en
+37,Hagai,kik
+37,Hagai,sw
+37,Haggai,en
+37,Hag,en
+38,Zekaria,kik
+38,Zekaria,sw
+38,Zechariah,en
+38,Zech,en
+39,Malaki,kik
+39,Malaki,sw
+39,Malachi,en
+39,Mal,en
+40,Mathayo,kik
+40,Mathayo,sw
+40,Matthew,en
+40,Matt,en
+40,Mat,en
+41,Mariko,kik
+41,Mariko,sw
+41,Mark,en
+41,Mrk,en
+42,Luka,kik
+42,Luka,sw
+42,Luke,en
+42,Luk,en
+43,Johana,kik
+43,Yohana,kik
+43,Yohana,sw
+43,John,en
+43,Jn,en
+44,Matendo,kik
+44,Matendo ya Mitume,sw
+44,Acts,en
+44,Act,en
+45,Warumi,kik
+45,Warumi,sw
+45,Romans,en
+45,Rom,en
+46,1 Wakorinto,kik
+46,1 Wakorinto,sw
+46,1 Corinthians,en
+46,1Cor,en
+47,2 Wakorinto,kik
+47,2 Wakorinto,sw
+47,2 Corinthians,en
+47,2Cor,en
+48,Wagalatia,kik
+48,Wagalatia,sw
+48,Galatians,en
+48,Gal,en
+49,Waefeso,kik
+49,Waefeso,sw
+49,Ephesians,en
+49,Eph,en
+50,Wafilipi,kik
+50,Wafilipi,sw
+50,Philippians,en
+50,Phil,en
+51,Wakolosai,kik
+51,Wakolosai,sw
+51,Colossians,en
+51,Col,en
+52,1 Wathesalonike,kik
+52,1 Wathesalonike,sw
+52,1 Thessalonians,en
+52,1Thess,en
+53,2 Wathesalonike,kik
+53,2 Wathesalonike,sw
+53,2 Thessalonians,en
+53,2Thess,en
+54,1 Timotheo,kik
+54,1 Timotheo,sw
+54,1 Timothy,en
+54,1Tim,en
+55,2 Timotheo,kik
+55,2 Timotheo,sw
+55,2 Timothy,en
+55,2Tim,en
+56,Tito,kik
+56,Tito,sw
+56,Titus,en
+57,Filemoni,kik
+57,Filemoni,sw
+57,Philemon,en
+57,Phlm,en
+58,Waebrania,kik
+58,Waebrania,sw
+58,Hebrews,en
+58,Heb,en
+59,Yakobo,kik
+59,Yakobo,sw
+59,James,en
+59,Jas,en
+60,1 Petro,kik
+60,1 Petro,sw
+60,1 Peter,en
+60,1Pet,en
+61,2 Petro,kik
+61,2 Petro,sw
+61,2 Peter,en
+61,2Pet,en
+62,1 Yohana,kik
+62,1 Yohana,sw
+62,1 John,en
+62,1Jn,en
+63,2 Yohana,kik
+63,2 Yohana,sw
+63,2 John,en
+63,2Jn,en
+64,3 Yohana,kik
+64,3 Yohana,sw
+64,3 John,en
+64,3Jn,en
+65,Yuda,kik
+65,Yuda,sw
+65,Jude,en
+66,Ufunuo,kik
+66,Ufunuo,sw
+66,Revelation,en
+66,Rev,en

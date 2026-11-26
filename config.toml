@@ -1,0 +1,43 @@
+# ============================================================
+# Kikuyu Sermon Scripture Detection System — Configuration
+# ============================================================
+
+[app]
+mode = "assisted"            # "assisted" | "auto"
+language = "kik"             # primary language tag
+
+[audio]
+sample_rate = 16000
+channels = 1
+blocksize = 512              # frames per read callback
+device = ""                  # "" = system default; set to device index or name string
+
+[vad]
+mode = "webrtcvad"           # "webrtcvad" | "silero"
+aggressiveness = 2           # webrtcvad 0–3; higher = more aggressive filtering
+frame_ms = 30                # ms per frame (10, 20 or 30)
+min_speech_ms = 300
+max_chunk_ms = 3000
+padding_ms = 300
+
+[asr]
+backend = "faster-whisper"   # "faster-whisper" | "transformers"
+model_id = "openai/whisper-small"  # swap for a Kikuyu fine-tuned checkpoint
+device = "cpu"               # "cpu" | "cuda"
+compute_type = "int8"        # "int8" | "float16" | "float32"
+language = "sw"              # "sw" fallback until a Kikuyu model is confirmed
+
+[match]
+fts_top_k = 20               # candidates to pass from FTS5 → RapidFuzz
+score_high = 90              # threshold for HIGH confidence tier
+score_medium = 70            # threshold for MEDIUM confidence tier
+
+[store]
+db_path = "data/kikuyu_bible.db"
+bible_xml = "data/bible/kikuyu_2013.xml"
+
+[ui]
+font_family = "Arial"
+font_size_verse = 36
+projection_bg = "#000000"
+projection_fg = "#FFFFFF"

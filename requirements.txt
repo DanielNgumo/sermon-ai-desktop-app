@@ -1,0 +1,40 @@
+# ============================================================
+# Kikuyu Sermon Scripture Detection System — Dependencies
+# Python 3.11+
+# ============================================================
+
+# ── Desktop UI ───────────────────────────────────────────────
+PySide6>=6.7.0
+
+# ── Audio capture & processing ───────────────────────────────
+sounddevice>=0.4.7
+soundfile>=0.12.1
+numpy>=1.26.0
+
+# ── Voice Activity Detection ──────────────────────────────────
+# Option A: Silero VAD (via torch/ONNX)
+# Option B: lightweight WebRTC VAD wrapper
+webrtcvad-wheels>=2.0.14      # pre-built wheels, works on Win/Mac/Linux
+
+# ── Speech recognition (choose one or benchmark both) ────────
+faster-whisper>=1.0.3         # CTranslate2-backed, fast CPU/GPU inference
+# transformers>=4.40.0        # alt: Hugging Face Transformers pipeline
+# torch>=2.2.0                # required by transformers; already pulled by faster-whisper deps
+
+# ── ONNX Runtime (optional — for ONNX-based ASR models) ──────
+# onnxruntime>=1.18.0         # CPU
+# onnxruntime-gpu>=1.18.0     # CUDA
+
+# ── Text matching ─────────────────────────────────────────────
+rapidfuzz>=3.9.0
+
+# ── Evaluation ───────────────────────────────────────────────
+jiwer>=3.0.4                  # Word Error Rate
+pandas>=2.2.0                 # results tables
+
+# ── Config ───────────────────────────────────────────────────
+tomli>=2.0.1 ; python_version < "3.11"   # built-in tomllib from 3.11 onwards
+
+# ── Testing ──────────────────────────────────────────────────
+pytest>=8.2.0
+pytest-qt>=4.4.0              # Qt/PySide6 integration for UI tests

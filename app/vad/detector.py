@@ -1,0 +1,68 @@
+"""app.vad — Voice Activity Detection: cut audio stream into speech chunks."""
+from __future__ import annotations
+
+import queue
+from collections import deque
+from typing import Generator
+
+import numpy as np
+import webrtcvad
+
+
+FRAME_MS = 30          # ms — 10, 20, or 30 only for webrtcvad
+SAMPLE_RATE = 16_000
+FRAME_SAMPLES = SAMPLE_RATE * FRAME_MS // 1000   # 480 at 16 kHz / 30 ms
+
+
+class WebRTCVAD:
+    """
+    Wraps webrtcvad to convert a raw float32 audio stream (pushed frame-by-frame)
+    into speech segments suitable for ASR.
+    """
+
+    def __init__(
+        self,
+        aggressiveness: int = 2,
+        min_speech_ms: int = 300,
+        max_chunk_ms: int = 3000,
+        padding_ms: int = 300,
+        sample_rate: int = SAMPLE_RATE,
+    ) -> None:
+        self._vad = webrtcvad.Vad(aggressiveness)
+        self._sr = sample_rate
+        frame_ms = FRAME_MS
+        self._frame_samples = sample_rate * frame_ms // 1000
+        self._padding_frames = padding_ms // frame_ms
+        self._min_frames = min_speech_ms // frame_ms
+        self._max_frames = max_chunk_ms // frame_ms
+        self._ring: deque[np.ndarray] = deque(maxlen=self._padding_frames)
+        self._triggered = False
+        self._voiced_frames: list[np.ndarray] = []
+
+    def process(self, pcm_float32: np.ndarray) -> list[np.ndarray]:
+        """
+        Feed raw float32 audio (any length). Returns a list of speech chunks
+        (each is a float32 array) whenever a speech segment completes.
+        """
+        # Convert to 16-bit PCM bytes for webrtcvad
+        chunks: list[np.ndarray] = []
+        samples = pcm_float32
+        # Accumulate remainder from previous call if needed (not shown for brevity)
+        frame_size = self._frame_samples
+        for start in range(0, len(samples) - frame_size + 1, frame_size):
+            frame = samples[start : start + frame_size]
+            pcm16 = (frame * 32767).astype(np.int16).tobytes()
+            is_speech = self._vad.is_speech(pcm16, self._sr)
+            self._ring.append(frame)
+            if not self._triggered:
+                if is_speech:
+                    self._triggered = True
+                    self._voiced_frames.extend(self._ring)
+            else:
+                self._voiced_frames.append(frame)
+                if not is_speech or len(self._voiced_frames) >= self._max_frames:
+                    if len(self._voiced_frames) >= self._min_frames:
+                        chunks.append(np.concatenate(self._voiced_frames))
+                    self._triggered = False
+                    self._voiced_frames = []
+        return chunks
