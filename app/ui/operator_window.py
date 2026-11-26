@@ -8,7 +8,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 
 from PySide6.QtCore import Qt, Slot
-from PySide6.QtGui import QColor, QPalette
+from PySide6.QtGui import QColor, QGuiApplication, QPalette
 from PySide6.QtWidgets import (
     QComboBox,
     QHBoxLayout,
@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from app.decide.engine import Decision, Tier
+from app.match.matcher import VerseCandidate
 from app.store.db import Database
 from app.ui.projection_window import ProjectionWindow
 
@@ -46,6 +47,12 @@ class OperatorWindow(QMainWindow):
         self._match_worker = match_worker
         self._projection = ProjectionWindow(cfg=cfg)
         self._current_decision: Optional[Decision] = None
+        self._book_names: dict[int, str] = {}
+        try:
+            if hasattr(self._db, "book_names"):
+                self._book_names = self._db.book_names("kik")
+        except Exception:
+            self._book_names = {}
         self._setup_ui()
 
     # ------------------------------------------------------------------
@@ -94,7 +101,7 @@ class OperatorWindow(QMainWindow):
         btn_row.addWidget(self._btn_hide)
         root.addLayout(btn_row)
 
-        # ── Mode / mic controls ────────────────────────────────────────
+        # ── Audience Display & Mode Controls ───────────────────────────
         ctrl_row = QHBoxLayout()
         ctrl_row.addWidget(QLabel("Mode:"))
         self._mode_combo = QComboBox()
@@ -102,6 +109,22 @@ class OperatorWindow(QMainWindow):
         mode = self._cfg.get("app", {}).get("mode", "assisted")
         self._mode_combo.setCurrentText(mode.capitalize())
         ctrl_row.addWidget(self._mode_combo)
+
+        ctrl_row.addSpacing(16)
+        ctrl_row.addWidget(QLabel("Audience Output:"))
+        self._screen_combo = QComboBox()
+        self._populate_screens()
+        self._screen_combo.currentIndexChanged.connect(self._on_screen_changed)
+        ctrl_row.addWidget(self._screen_combo)
+
+        ctrl_row.addSpacing(16)
+        self._proj_status_badge = QLabel("PROJECTION: BLANK")
+        self._proj_status_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self._proj_status_badge.setStyleSheet(
+            "background:#313244; color:#a6adc8; border-radius:4px; padding:3px 8px; font-weight:bold;"
+        )
+        ctrl_row.addWidget(self._proj_status_badge)
+
         ctrl_row.addStretch()
 
         self._btn_about = QPushButton("About / License")
@@ -112,11 +135,64 @@ class OperatorWindow(QMainWindow):
         # Connections
         self._btn_show.clicked.connect(self._on_show)
         self._btn_reject.clicked.connect(self._on_reject)
-        self._btn_hide.clicked.connect(self._projection.hide)
+        self._btn_hide.clicked.connect(self._on_hide_projection)
+        self._candidate_list.itemDoubleClicked.connect(lambda _: self._on_show())
+
+        # Auto-update display list when external monitor/TV is plugged or unplugged
+        qapp_inst = QGuiApplication.instance()
+        if qapp_inst:
+            qapp_inst.screenAdded.connect(lambda _: self._populate_screens())
+            qapp_inst.screenRemoved.connect(lambda _: self._populate_screens())
 
         sb = QStatusBar()
         self.setStatusBar(sb)
         sb.showMessage("Pipeline starting…")
+
+    # ------------------------------------------------------------------
+    def _populate_screens(self) -> None:
+        screens = QGuiApplication.screens()
+        cur_idx = self._screen_combo.currentIndex() if hasattr(self, "_screen_combo") and self._screen_combo.count() > 0 else -1
+        self._screen_combo.blockSignals(True)
+        self._screen_combo.clear()
+
+        for i, s in enumerate(screens):
+            geom = s.geometry()
+            is_prim = (s == QGuiApplication.primaryScreen())
+            role = "Primary (Operator)" if is_prim else "Extended (Projector/TV)"
+            self._screen_combo.addItem(f"Display {i+1}: {s.name()} ({geom.width()}x{geom.height()}) — {role}")
+
+        # Default to screen 1 (extended TV / projector) if available
+        default_idx = 1 if len(screens) > 1 else 0
+        target_idx = default_idx if cur_idx < 0 or cur_idx >= len(screens) else cur_idx
+        self._screen_combo.setCurrentIndex(target_idx)
+        self._projection.set_target_screen(target_idx)
+        self._screen_combo.blockSignals(False)
+
+    def _on_screen_changed(self, index: int) -> None:
+        self._projection.set_target_screen(index)
+        if self._projection.is_live:
+            self._projection.project_to_target_screen()
+
+    def _project_candidate(self, cand: VerseCandidate) -> None:
+        book_name = self._book_names.get(cand.book_id, f"Book {cand.book_id}")
+        ref_str = f"{book_name} {cand.chapter}:{cand.verse}"
+        self._projection.show_verse(cand.text, reference=ref_str)
+        self._projection.project_to_target_screen()
+        self._update_projection_badge(is_live=True, ref=ref_str)
+
+    def _update_projection_badge(self, is_live: bool, ref: str = "") -> None:
+        if is_live:
+            self._proj_status_badge.setText(f"● LIVE ON DISPLAY: {ref.upper()}")
+            self._proj_status_badge.setStyleSheet(
+                "background:#a6e3a1; color:#1e1e2e; border-radius:4px; padding:3px 8px; font-weight:bold;"
+            )
+            self.statusBar().showMessage(f"Projecting {ref} to audience display")
+        else:
+            self._proj_status_badge.setText("PROJECTION: BLANK")
+            self._proj_status_badge.setStyleSheet(
+                "background:#313244; color:#a6adc8; border-radius:4px; padding:3px 8px; font-weight:bold;"
+            )
+            self.statusBar().showMessage("Audience projection screen blanked")
 
     # ------------------------------------------------------------------
     @Slot(object, str)
@@ -139,8 +215,9 @@ class OperatorWindow(QMainWindow):
         )
 
         for c in decision.top_candidates:
-            ref = f"{c.book_id}:{c.chapter}:{c.verse}"
-            item = QListWidgetItem(f"[{c.score:.0f}]  {ref}  {c.text[:80]}")
+            book_name = self._book_names.get(c.book_id, f"Book {c.book_id}")
+            ref = f"{book_name} {c.chapter}:{c.verse}"
+            item = QListWidgetItem(f"[{c.score:.0f}]  {ref}  —  {c.text[:80]}")
             self._candidate_list.addItem(item)
 
         # Auto mode: project HIGH-tier immediately
@@ -149,8 +226,7 @@ class OperatorWindow(QMainWindow):
             and decision.tier == Tier.HIGH
             and decision.top_candidates
         ):
-            self._projection.show_verse(decision.top_candidates[0].text)
-            self._projection.show()
+            self._project_candidate(decision.top_candidates[0])
 
         self.statusBar().showMessage(
             f"Tier: {decision.tier.value}  |  Candidates: {len(decision.top_candidates)}"
@@ -208,14 +284,19 @@ class OperatorWindow(QMainWindow):
             # Map list position → candidate
             row = self._candidate_list.currentRow()
             if row < len(self._current_decision.top_candidates):
-                verse_text = self._current_decision.top_candidates[row].text
-                self._projection.show_verse(verse_text)
-                self._projection.show()
+                cand = self._current_decision.top_candidates[row]
+                self._project_candidate(cand)
 
     @Slot()
     def _on_reject(self) -> None:
         self._candidate_list.clearSelection()
         self._projection.hide()
+        self._update_projection_badge(is_live=False)
+
+    @Slot()
+    def _on_hide_projection(self) -> None:
+        self._projection.hide()
+        self._update_projection_badge(is_live=False)
 
     @Slot()
     def _on_about(self) -> None:
@@ -240,7 +321,7 @@ class OperatorWindow(QMainWindow):
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
             self._on_show()
         elif event.key() == Qt.Key.Key_Escape:
-            self._projection.hide()
+            self._on_hide_projection()
         elif event.key() == Qt.Key.Key_Delete:
             self._on_reject()
         super().keyPressEvent(event)

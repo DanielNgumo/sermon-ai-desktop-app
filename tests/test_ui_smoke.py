@@ -29,9 +29,14 @@ def mock_db():
             r[0].lower(): r[1]
             for r in conn.execute("SELECT alias, book_id FROM aliases").fetchall()
         }
+        db.book_names.return_value = {
+            r[0]: r[1]
+            for r in conn.execute("SELECT id, name_kik FROM books").fetchall()
+        }
     else:
         db.conn = MagicMock()
         db.alias_map.return_value = {"johana": 43}
+        db.book_names.return_value = {43: "Johana", 1: "Mwanzo"}
     return db
 
 
@@ -107,6 +112,43 @@ def test_operator_window_display_decision(qapp, test_cfg, mock_db):
     op.close()
 
 
+def test_projection_window_reference_header(qapp, test_cfg):
+    """ProjectionWindow shows reference header when provided."""
+    proj = ProjectionWindow(cfg=test_cfg)
+    proj.show_verse("Nĩgũkorwo Ngai nĩendire thĩ...", reference="Johana 3:16")
+    assert proj._ref_label.text() == "JOHANA 3:16"
+    assert "Nĩgũkorwo Ngai" in proj._verse_label.text()
+    proj.clear()
+    assert proj._verse_label.text() == ""
+    proj.close()
+
+
+def test_operator_window_multi_screen_status(qapp, test_cfg, mock_db):
+    """OperatorWindow populates audience display options and updates live status badge."""
+    op = OperatorWindow(cfg=test_cfg, db=mock_db)
+    assert op._screen_combo.count() >= 1
+    assert "BLANK" in op._proj_status_badge.text()
+
+    candidate = VerseCandidate(
+        verse_id=1,
+        book_id=43,
+        chapter=3,
+        verse=16,
+        text="Nĩgũkorwo Ngai nĩendire thĩ...",
+        score=99.0,
+    )
+    decision = Decision(tier=Tier.HIGH, top_candidates=[candidate])
+    op.display_decision(decision, "Johana 3:16")
+
+    op._on_show()
+    assert "LIVE" in op._proj_status_badge.text()
+    assert "JOHANA 3:16" in op._proj_status_badge.text()
+
+    op._on_hide_projection()
+    assert "BLANK" in op._proj_status_badge.text()
+    op.close()
+
+
 def test_operator_window_auto_mode(qapp, test_cfg, mock_db):
     """In Auto mode, HIGH-tier decision automatically projects the top candidate."""
     test_cfg["app"]["mode"] = "auto"
@@ -152,3 +194,4 @@ def test_operator_window_about_dialog(qapp, test_cfg, mock_db, monkeypatch):
     assert "CC BY-SA 4.0" in text
     assert "2013" in text
     op.close()
+

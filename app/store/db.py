@@ -93,5 +93,12 @@ class Database:
         cur.execute("SELECT alias, book_id FROM aliases")
         return {row[0].lower(): row[1] for row in cur.fetchall()}
 
+    def book_names(self, lang: str = "kik") -> dict[int, str]:
+        """Return {book_id: book_name} in requested language (kik, en, sw)."""
+        col = "name_kik" if lang == "kik" else ("name_en" if lang == "en" else "name_sw")
+        cur = self.conn.cursor()
+        cur.execute(f"SELECT id, {col} FROM books")
+        return {row[0]: (row[1] or f"Book {row[0]}") for row in cur.fetchall()}
+
     def close(self) -> None:
         self.conn.close()
