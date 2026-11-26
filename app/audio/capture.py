@@ -32,15 +32,22 @@ class AudioCapture:
 
     # ------------------------------------------------------------------
     def start(self) -> None:
-        self._stream = sd.InputStream(
-            samplerate=self._sample_rate,
-            channels=1,
-            dtype="float32",
-            blocksize=self._blocksize,
-            device=self._device,
-            callback=self._callback,
-        )
-        self._stream.start()
+        try:
+            self._stream = sd.InputStream(
+                samplerate=self._sample_rate,
+                channels=1,
+                dtype="float32",
+                blocksize=self._blocksize,
+                device=self._device,
+                callback=self._callback,
+            )
+            self._stream.start()
+        except Exception as exc:
+            self._stream = None
+            raise RuntimeError(
+                f"Failed to open microphone: {exc}. "
+                "Ensure a microphone is connected and enabled in Windows Settings > Privacy & security > Microphone."
+            ) from exc
 
     def stop(self) -> None:
         if self._stream:

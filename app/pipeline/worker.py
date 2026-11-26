@@ -213,13 +213,22 @@ class AudioThread(threading.Thread):
             raw_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
             device = audio_cfg.get("device") or None
 
-            capture = AudioCapture(
-                out_queue=raw_q,
-                sample_rate=audio_cfg.get("sample_rate", SAMPLE_RATE),
-                blocksize=audio_cfg.get("blocksize", 512),
-                device=device,
-            )
-            capture.start()
+            try:
+                capture = AudioCapture(
+                    out_queue=raw_q,
+                    sample_rate=audio_cfg.get("sample_rate", SAMPLE_RATE),
+                    blocksize=audio_cfg.get("blocksize", 512),
+                    device=device,
+                )
+                capture.start()
+            except Exception as exc:
+                self._asr.error_occurred.emit(
+                    "Microphone unavailable — check Windows Settings > Privacy & security > Microphone"
+                )
+                while not self._stop_event.is_set():
+                    self._stop_event.wait(timeout=0.5)
+                return
+
             while not self._stop_event.is_set():
                 try:
                     block = raw_q.get(timeout=0.1)
