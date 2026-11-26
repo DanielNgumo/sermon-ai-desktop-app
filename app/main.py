@@ -1,6 +1,6 @@
 """
 app.main — application entry point.
-Loads config, initialises the database, launches the Qt application.
+Loads config, initialises the database, wires the pipeline, launches Qt.
 """
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ import sys
 import tomllib
 from pathlib import Path
 
+from PySide6.QtCore import QThread
 from PySide6.QtWidgets import QApplication
 
+from app.pipeline.worker import ASRWorker, MatchWorker, AudioThread
 from app.store.db import Database
 from app.ui.operator_window import OperatorWindow
 
@@ -24,11 +26,57 @@ def load_config() -> dict:
 
 def main() -> None:
     cfg = load_config()
-    db = Database(cfg["store"]["db_path"])
+    db  = Database(cfg["store"]["db_path"])
 
     qt_app = QApplication(sys.argv)
-    window = OperatorWindow(cfg=cfg, db=db)
+
+    # --- Build pipeline workers ---
+    asr_worker   = ASRWorker(cfg=cfg["asr"])
+    match_worker = MatchWorker(db=db, cfg=cfg)
+
+    asr_thread   = QThread()
+    match_thread = QThread()
+
+    asr_worker.moveToThread(asr_thread)
+    match_worker.moveToThread(match_thread)
+
+    # Wire ASR → Match (cross-thread via queued signal)
+    asr_worker.transcript_ready.connect(match_worker.push_transcript)
+
+    # Start QThreads (the run() slot is triggered by thread start)
+    asr_thread.started.connect(asr_worker.run)
+    match_thread.started.connect(match_worker.run)
+    asr_thread.start()
+    match_thread.start()
+
+    # --- Build UI ---
+    window = OperatorWindow(
+        cfg=cfg,
+        db=db,
+        asr_worker=asr_worker,
+        match_worker=match_worker,
+    )
+    match_worker.decision_ready.connect(window.display_decision)
+    asr_worker.error_occurred.connect(window.on_pipeline_error)
+    match_worker.error_occurred.connect(window.on_pipeline_error)
     window.show()
+
+    # --- Start audio capture thread ---
+    audio_thread = AudioThread(asr_worker=asr_worker, cfg=cfg)
+    audio_thread.start()
+    window._audio_thread = audio_thread   # keep reference
+
+    def cleanup() -> None:
+        audio_thread.stop()
+        asr_worker.request_stop()
+        match_worker.request_stop()
+        asr_thread.quit()
+        match_thread.quit()
+        asr_thread.wait(2000)
+        match_thread.wait(2000)
+        db.close()
+
+    qt_app.aboutToQuit.connect(cleanup)
     sys.exit(qt_app.exec())
 
 

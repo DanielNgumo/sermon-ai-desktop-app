@@ -38,20 +38,25 @@ class WebRTCVAD:
         self._ring: deque[np.ndarray] = deque(maxlen=self._padding_frames)
         self._triggered = False
         self._voiced_frames: list[np.ndarray] = []
+        self._residual = np.empty(0, dtype=np.float32)
 
     def process(self, pcm_float32: np.ndarray) -> list[np.ndarray]:
         """
         Feed raw float32 audio (any length). Returns a list of speech chunks
         (each is a float32 array) whenever a speech segment completes.
         """
-        # Convert to 16-bit PCM bytes for webrtcvad
+        if self._residual.size > 0:
+            samples = np.concatenate([self._residual, pcm_float32])
+        else:
+            samples = pcm_float32
+
         chunks: list[np.ndarray] = []
-        samples = pcm_float32
-        # Accumulate remainder from previous call if needed (not shown for brevity)
         frame_size = self._frame_samples
-        for start in range(0, len(samples) - frame_size + 1, frame_size):
+        n_complete = len(samples) - (len(samples) % frame_size)
+
+        for start in range(0, n_complete, frame_size):
             frame = samples[start : start + frame_size]
-            pcm16 = (frame * 32767).astype(np.int16).tobytes()
+            pcm16 = np.clip(frame * 32767.0, -32768.0, 32767.0).astype(np.int16).tobytes()
             is_speech = self._vad.is_speech(pcm16, self._sr)
             self._ring.append(frame)
             if not self._triggered:
@@ -65,4 +70,21 @@ class WebRTCVAD:
                         chunks.append(np.concatenate(self._voiced_frames))
                     self._triggered = False
                     self._voiced_frames = []
+
+        remainder = len(samples) - n_complete
+        if remainder > 0:
+            self._residual = samples[n_complete:].copy()
+        else:
+            self._residual = np.empty(0, dtype=np.float32)
+
+        return chunks
+
+    def flush(self) -> list[np.ndarray]:
+        """Flush any currently buffered voiced speech when stream stops."""
+        chunks: list[np.ndarray] = []
+        if self._triggered and len(self._voiced_frames) >= self._min_frames:
+            chunks.append(np.concatenate(self._voiced_frames))
+        self._triggered = False
+        self._voiced_frames = []
+        self._residual = np.empty(0, dtype=np.float32)
         return chunks
