@@ -4,6 +4,7 @@ Loads config, initialises the database, wires the pipeline, launches Qt.
 """
 from __future__ import annotations
 
+import argparse
 import sys
 import tomllib
 from pathlib import Path
@@ -19,16 +20,21 @@ from app.ui.operator_window import OperatorWindow
 CONFIG_PATH = Path(__file__).parent.parent / "config.toml"
 
 
-def load_config() -> dict:
-    with open(CONFIG_PATH, "rb") as fh:
+def load_config(config_path: Path | str = CONFIG_PATH) -> dict:
+    with open(config_path, "rb") as fh:
         return tomllib.load(fh)
 
 
 def main() -> None:
-    cfg = load_config()
+    parser = argparse.ArgumentParser(description="Kikuyu Sermon Scripture Detection System")
+    parser.add_argument("--audio", help="Optional path to recorded audio file (.wav) for simulation")
+    parser.add_argument("--config", default=CONFIG_PATH, help="Path to config.toml")
+    args, qt_args = parser.parse_known_args()
+
+    cfg = load_config(args.config)
     db  = Database(cfg["store"]["db_path"])
 
-    qt_app = QApplication(sys.argv)
+    qt_app = QApplication([sys.argv[0]] + qt_args)
 
     # --- Build pipeline workers ---
     asr_worker   = ASRWorker(cfg=cfg["asr"])
@@ -61,8 +67,8 @@ def main() -> None:
     match_worker.error_occurred.connect(window.on_pipeline_error)
     window.show()
 
-    # --- Start audio capture thread ---
-    audio_thread = AudioThread(asr_worker=asr_worker, cfg=cfg)
+    # --- Start audio thread (microphone or file) ---
+    audio_thread = AudioThread(asr_worker=asr_worker, cfg=cfg, audio_file=args.audio)
     audio_thread.start()
     window._audio_thread = audio_thread   # keep reference
 

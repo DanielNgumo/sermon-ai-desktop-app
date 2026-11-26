@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import queue
 import threading
+from pathlib import Path
 from typing import Optional
 
 import numpy as np
@@ -164,54 +165,74 @@ class MatchWorker(QObject):
 
 class AudioThread(threading.Thread):
     """
-    Captures microphone audio in a daemon thread and feeds speech chunks
-    to the ASRWorker queue via the VAD.
+    Captures audio in a daemon thread and feeds speech chunks
+    to the ASRWorker queue via the VAD. Supports live microphone
+    capture or streaming from a recorded audio file.
     """
 
     def __init__(
         self,
         asr_worker: ASRWorker,
         cfg: dict,
+        audio_file: Optional[str | Path] = None,
     ) -> None:
         super().__init__(daemon=True, name="AudioThread")
         self._asr = asr_worker
         self._cfg = cfg
+        self._audio_file = Path(audio_file) if audio_file else None
         self._stop_event = threading.Event()
 
     def run(self) -> None:
-        from app.audio.capture import AudioCapture, SAMPLE_RATE
+        from app.audio.capture import AudioCapture, SAMPLE_RATE, load_audio_file
 
         audio_cfg = self._cfg.get("audio", {})
         vad_cfg   = self._cfg.get("vad", {})
 
-        raw_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
-        device = audio_cfg.get("device") or None
-
-        capture = AudioCapture(
-            out_queue=raw_q,
-            sample_rate=audio_cfg.get("sample_rate", SAMPLE_RATE),
-            blocksize=audio_cfg.get("blocksize", 512),
-            device=device,
-        )
         vad = WebRTCVAD(
             aggressiveness=vad_cfg.get("aggressiveness", 2),
             min_speech_ms=vad_cfg.get("min_speech_ms", 300),
             max_chunk_ms=vad_cfg.get("max_chunk_ms", 3000),
             padding_ms=vad_cfg.get("padding_ms", 300),
         )
-        capture.start()
-        while not self._stop_event.is_set():
-            try:
-                block = raw_q.get(timeout=0.1)
-            except queue.Empty:
-                continue
-            for chunk in vad.process(block):
-                self._asr.push_audio(chunk)
+
+        if self._audio_file and self._audio_file.exists():
+            import time
+            audio_data = load_audio_file(
+                self._audio_file, target_sr=audio_cfg.get("sample_rate", SAMPLE_RATE)
+            )
+            blocksize = audio_cfg.get("blocksize", 512)
+            sr = audio_cfg.get("sample_rate", SAMPLE_RATE)
+            for i in range(0, len(audio_data), blocksize):
+                if self._stop_event.is_set():
+                    break
+                block = audio_data[i : i + blocksize]
+                for chunk in vad.process(block):
+                    self._asr.push_audio(chunk)
+                time.sleep(len(block) / sr * 0.9)
+        else:
+            raw_q: queue.Queue[np.ndarray] = queue.Queue(maxsize=50)
+            device = audio_cfg.get("device") or None
+
+            capture = AudioCapture(
+                out_queue=raw_q,
+                sample_rate=audio_cfg.get("sample_rate", SAMPLE_RATE),
+                blocksize=audio_cfg.get("blocksize", 512),
+                device=device,
+            )
+            capture.start()
+            while not self._stop_event.is_set():
+                try:
+                    block = raw_q.get(timeout=0.1)
+                except queue.Empty:
+                    continue
+                for chunk in vad.process(block):
+                    self._asr.push_audio(chunk)
+
+            capture.stop()
 
         # Flush any buffered speech
         for chunk in vad.flush():
             self._asr.push_audio(chunk)
-        capture.stop()
 
     def stop(self) -> None:
         self._stop_event.set()

@@ -160,3 +160,29 @@ def test_match_worker_processes_explicit_ref(mock_db):
     from app.decide.engine import Tier
     assert decision.tier == Tier.HIGH
     assert transcript == "Johana 3:16"
+
+
+def test_audio_thread_file_input(tmp_path):
+    """AudioThread reads a recorded .wav file and pushes speech chunks to ASRWorker."""
+    import soundfile as sf
+    from app.pipeline.worker import AudioThread
+
+    sr = 16000
+    t = np.linspace(0, 1.5, int(sr * 1.5), endpoint=False)
+    tone = (0.5 * np.sin(2 * np.pi * 300 * t)).astype(np.float32)
+    silence = np.zeros(sr, dtype=np.float32)
+    audio = np.concatenate([tone, silence])
+
+    wav_file = tmp_path / "test_sermon.wav"
+    sf.write(str(wav_file), audio, sr)
+
+    worker = ASRWorker(cfg={})
+    audio_thread = AudioThread(
+        asr_worker=worker,
+        cfg={"vad": {"aggressiveness": 1, "padding_ms": 100}, "audio": {"sample_rate": 16000, "blocksize": 480}},
+        audio_file=wav_file,
+    )
+    audio_thread.start()
+    audio_thread.join(timeout=4.0)
+
+    assert worker._audio_q.qsize() > 0
