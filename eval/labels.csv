@@ -1,0 +1,11 @@
+id,speech_type,audio_file,ground_truth_transcript,target_book_id,target_chapter,target_verse,citation_type
+1,clean,,Johana ithatu ikũmi na ithathatũ nĩgũkorwo Ngai nĩendire kĩrĩndĩ mũno,43,3,16,both
+2,clean,,Kĩambĩrĩria-inĩ Ngai nĩombire matũ na thĩ,1,1,1,quote_only
+3,spontaneous,,Ũmũthĩ nĩtũreke gũthoma ibuku rĩa Aroma 8:28 harĩa handĩkĩtwo,45,8,28,explicit_ref
+4,clean,,Jehova nĩwe mũrĩithi wakwa ndikarĩ wagwa nĩ kĩndũ o na kĩmwe,19,23,1,quote_only
+5,spontaneous,,Nĩ tũgacokereria Mwathani ngatho tondũ nĩ mũtegũkua na mwĩhoko witũ wĩ harĩ we,0,0,0,none
+6,clean,,Mathayo 6 9 ithe witũ wĩ igũrũ rĩĩtwa rĩaku nĩrĩamũrwo,40,6,9,both
+7,spontaneous,,Rĩu no tũthiĩ na mbere na ũhoro ũyũ twaragia rũcinĩ rũa ũmũthĩ,0,0,0,none
+8,clean,,Aefeso 2 8 tondũ nĩkũndũ kwa wega mwahonokirio na ũndũ wa wĩtĩkio,49,2,8,both
+9,clean,,Yohana tatu kumi na sita,43,3,16,explicit_ref
+10,clean,,John three sixteen,43,3,16,explicit_ref
