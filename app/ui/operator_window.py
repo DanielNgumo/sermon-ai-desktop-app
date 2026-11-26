@@ -159,6 +159,37 @@ class OperatorWindow(QMainWindow):
     @Slot(str)
     def on_pipeline_error(self, msg: str) -> None:
         self.statusBar().showMessage(f"⚠ {msg}")
+        # Show mic dialog for microphone-specific errors
+        if "Microphone unavailable" in msg or "microphone" in msg.lower():
+            self._show_mic_error_dialog(msg)
+
+    @Slot(str)
+    def on_status_update(self, msg: str) -> None:
+        """Display informational pipeline status updates in the status bar."""
+        self.statusBar().showMessage(msg)
+
+    def _show_mic_error_dialog(self, detail: str) -> None:
+        from PySide6.QtWidgets import QMessageBox
+        box = QMessageBox(self)
+        box.setWindowTitle("Microphone Unavailable")
+        box.setIcon(QMessageBox.Icon.Warning)
+        box.setText(
+            "<b>The microphone could not be opened.</b><br><br>"
+            "Windows has blocked access to the microphone for Python.<br><br>"
+            "<b>To fix:</b>"
+            "<ol>"
+            "<li>Open <b>Windows Settings</b></li>"
+            "<li>Go to <b>Privacy &amp; security → Microphone</b></li>"
+            "<li>Enable <b>\"Let apps access your microphone\"</b></li>"
+            "<li>Scroll down and ensure <b>Python</b> is allowed</li>"
+            "<li>Restart this application</li>"
+            "</ol>"
+            "<hr>"
+            "<b>Alternatively</b>, run with a recorded audio file:<br>"
+            "<code>python -m app.main --audio path/to/sermon.wav</code>"
+        )
+        box.setDetailedText(detail)
+        box.exec()
 
     # ------------------------------------------------------------------
     @Slot()

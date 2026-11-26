@@ -41,6 +41,7 @@ class ASRWorker(QObject):
 
     transcript_ready = Signal(str, float)   # (text, confidence)
     error_occurred   = Signal(str)
+    status_update    = Signal(str)          # informational status messages
 
     def __init__(self, cfg: dict, parent: Optional[QObject] = None) -> None:
         super().__init__(parent)
@@ -65,12 +66,15 @@ class ASRWorker(QObject):
     @Slot()
     def run(self) -> None:
         try:
+            self.status_update.emit("⏳ Loading ASR model…")
             self._asr = build_asr(self._cfg)
+            self.status_update.emit("✅ ASR model ready — waiting for audio…")
         except Exception as exc:
             self.error_occurred.emit(f"ASR load error: {exc}")
             return
 
         self._running = True
+        _heard_first = [False]   # mutable container so nested scope can mutate
         while self._running:
             try:
                 chunk = self._audio_q.get(timeout=0.5)
@@ -81,6 +85,9 @@ class ASRWorker(QObject):
             try:
                 result: TranscriptResult = self._asr.transcribe(chunk)
                 if result.text.strip():
+                    if not _heard_first[0]:
+                        self.status_update.emit("🎙 Listening…")
+                        _heard_first[0] = True
                     self.transcript_ready.emit(result.text.strip(), result.confidence)
             except Exception as exc:
                 self.error_occurred.emit(f"ASR error: {exc}")
@@ -168,6 +175,9 @@ class AudioThread(threading.Thread):
     Captures audio in a daemon thread and feeds speech chunks
     to the ASRWorker queue via the VAD. Supports live microphone
     capture or streaming from a recorded audio file.
+
+    Error reporting: emits via ``asr_worker.error_occurred`` which is a
+    Qt signal — safe to call from any thread (Qt queues the delivery).
     """
 
     def __init__(
@@ -181,9 +191,11 @@ class AudioThread(threading.Thread):
         self._cfg = cfg
         self._audio_file = Path(audio_file) if audio_file else None
         self._stop_event = threading.Event()
+        self._mic_ok = False          # set True once mic opens successfully
 
     def run(self) -> None:
         from app.audio.capture import AudioCapture, SAMPLE_RATE, load_audio_file
+        import time as _time
 
         audio_cfg = self._cfg.get("audio", {})
         vad_cfg   = self._cfg.get("vad", {})
@@ -221,9 +233,14 @@ class AudioThread(threading.Thread):
                     device=device,
                 )
                 capture.start()
+                self._mic_ok = True
+                # Signal UI that mic opened successfully
+                self._asr.status_update.emit("🎙 Microphone active — listening…")
             except Exception as exc:
                 self._asr.error_occurred.emit(
-                    "Microphone unavailable — check Windows Settings > Privacy & security > Microphone"
+                    f"Microphone unavailable — {exc}\n"
+                    "Fix: Windows Settings › Privacy & security › Microphone → enable access.\n"
+                    "Or run:  python -m app.main --audio path/to/sermon.wav"
                 )
                 while not self._stop_event.is_set():
                     self._stop_event.wait(timeout=0.5)

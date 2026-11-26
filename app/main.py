@@ -65,6 +65,7 @@ def main() -> None:
     match_worker.decision_ready.connect(window.display_decision)
     asr_worker.error_occurred.connect(window.on_pipeline_error)
     match_worker.error_occurred.connect(window.on_pipeline_error)
+    asr_worker.status_update.connect(window.on_status_update)
     window.show()
 
     # --- Start audio thread (microphone or file) ---
