@@ -22,7 +22,7 @@ padding_ms = 300
 
 [asr]
 backend = "faster-whisper"   # "faster-whisper" | "transformers"
-model_id = "openai/whisper-small"  # swap for a Kikuyu fine-tuned checkpoint
+model_id = "tiny"            # "tiny" for instant startup; swap to "small" for church production
 device = "cpu"               # "cpu" | "cuda"
 compute_type = "int8"        # "int8" | "float16" | "float32"
 language = "sw"              # "sw" fallback until a Kikuyu model is confirmed

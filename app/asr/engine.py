@@ -42,7 +42,12 @@ class FasterWhisperASR:
     ) -> None:
         from faster_whisper import WhisperModel  # deferred import
 
-        self._model = WhisperModel(model_id, device=device, compute_type=compute_type)
+        # Map 'openai/whisper-small' -> 'small' for faster-whisper standard hub models
+        resolved_model = model_id
+        if resolved_model.startswith("openai/whisper-"):
+            resolved_model = resolved_model.replace("openai/whisper-", "")
+
+        self._model = WhisperModel(resolved_model, device=device, compute_type=compute_type)
         self._language = language
 
     def transcribe(self, audio: np.ndarray) -> TranscriptResult:
