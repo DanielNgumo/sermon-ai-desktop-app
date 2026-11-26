@@ -199,12 +199,14 @@ class AudioThread(threading.Thread):
 
         audio_cfg = self._cfg.get("audio", {})
         vad_cfg   = self._cfg.get("vad", {})
+        gain      = float(audio_cfg.get("gain", 1.0))
 
         vad = WebRTCVAD(
-            aggressiveness=vad_cfg.get("aggressiveness", 2),
-            min_speech_ms=vad_cfg.get("min_speech_ms", 300),
-            max_chunk_ms=vad_cfg.get("max_chunk_ms", 3000),
+            aggressiveness=vad_cfg.get("aggressiveness", 1),
+            min_speech_ms=vad_cfg.get("min_speech_ms", 400),
+            max_chunk_ms=vad_cfg.get("max_chunk_ms", 6000),
             padding_ms=vad_cfg.get("padding_ms", 300),
+            silence_ms=vad_cfg.get("silence_ms", 300),
         )
 
         if self._audio_file and self._audio_file.exists():
@@ -218,6 +220,8 @@ class AudioThread(threading.Thread):
                 if self._stop_event.is_set():
                     break
                 block = audio_data[i : i + blocksize]
+                if gain != 1.0:
+                    block = np.clip(block * gain, -1.0, 1.0)
                 for chunk in vad.process(block):
                     self._asr.push_audio(chunk)
                 time.sleep(len(block) / sr * 0.9)
@@ -251,6 +255,8 @@ class AudioThread(threading.Thread):
                     block = raw_q.get(timeout=0.1)
                 except queue.Empty:
                     continue
+                if gain != 1.0:
+                    block = np.clip(block * gain, -1.0, 1.0)
                 for chunk in vad.process(block):
                     self._asr.push_audio(chunk)
 

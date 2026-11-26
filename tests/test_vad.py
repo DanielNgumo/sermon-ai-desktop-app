@@ -33,3 +33,22 @@ def test_vad_sine_wave_speech_simulation():
     chunks = vad.process(audio)
     # Either chunks were extracted or silence terminated the speech
     assert isinstance(chunks, list)
+
+
+def test_vad_hangover_prevents_premature_cut():
+    # Verify that a brief pause (e.g. 60ms) does not prematurely terminate speech
+    vad = WebRTCVAD(aggressiveness=1, min_speech_ms=300, max_chunk_ms=4000, silence_ms=300)
+    t1 = np.linspace(0, 0.6, int(SAMPLE_RATE * 0.6), endpoint=False)
+    tone1 = (0.5 * np.sin(2 * np.pi * 300 * t1)).astype(np.float32)
+    # 60ms brief unvoiced gap (2 frames)
+    short_pause = np.zeros(int(SAMPLE_RATE * 0.06), dtype=np.float32)
+    t2 = np.linspace(0, 0.6, int(SAMPLE_RATE * 0.6), endpoint=False)
+    tone2 = (0.5 * np.sin(2 * np.pi * 300 * t2)).astype(np.float32)
+    # 600ms final silence to conclude
+    final_silence = np.zeros(int(SAMPLE_RATE * 0.6), dtype=np.float32)
+
+    audio = np.concatenate([tone1, short_pause, tone2, final_silence])
+    chunks = vad.process(audio)
+    # Should be grouped into 1 continuous segment rather than chopped
+    assert len(chunks) == 1
+

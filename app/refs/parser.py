@@ -76,13 +76,23 @@ def words_to_digits(text: str, number_map: Optional[dict[str, int]] = None) -> s
 # Reference extraction
 # ---------------------------------------------------------------------------
 
-# Matches: <book-alias> <chapter> : <verse>   or   <book-alias> <chapter> <verse>
+# Strip introductory book markers (e.g. "Kitabu cha Yohana", "Ibuku ria Johana")
+_PREFIX_RE = re.compile(
+    r"\b(?:kitabu\s+cha|kitabu|ibuku\s+rĩa|ibuku\s+ria|ibuku|book\s+of)\s+",
+    re.IGNORECASE | re.UNICODE,
+)
+
+_CONNECTOR_WORDS = r"(?:sura\s+ya|sura|mlango\s+wa|mlango|gĩcunjĩ\s+kĩa|gicunji\s+kia|gĩcunjĩ|gicunji|chapter|ch)"
+_VERSE_WORDS = r"(?:mstari\s+wa|mstari|mũhĩrĩgo\s+wa|muhirigo\s+wa|mũhĩrĩgo|muhirigo|aya\s+ya|aya|verse|v)"
+
+# Matches: <book-alias> [connector] <chapter> [: | verse-connector] <verse>
 _REF_RE = re.compile(
-    r"(?P<book>[A-Za-zÀ-ÖØ-öø-ÿĩũĨŨ]+(?:\s+[A-Za-z]+)?)"   # book name (1–2 tokens)
+    r"(?P<book>(?:[1-3]\s+)?[A-Za-zÀ-ÖØ-öø-ÿĩũĨŨ]+(?:\s+(?!(?:" + _CONNECTOR_WORDS + r"|" + _VERSE_WORDS + r")\b)[A-Za-z]+)?)"
     r"\s+"
+    r"(?:" + _CONNECTOR_WORDS + r"\s+)?"
     r"(?P<chapter>\d{1,3})"
-    r"(?:[:\s]+(?P<verse>\d{1,3}))?",
-    re.UNICODE,
+    r"(?:\s*(?:[:\s]|" + _VERSE_WORDS + r"\s*)\s*(?P<verse>\d{1,3}))?",
+    re.IGNORECASE | re.UNICODE,
 )
 
 
@@ -102,6 +112,7 @@ class ReferenceParser:
 
     def parse(self, text: str) -> list[VerseRef]:
         text = words_to_digits(text, self._number_map)
+        text = _PREFIX_RE.sub("", text)
         results: list[VerseRef] = []
         for m in _REF_RE.finditer(text):
             book_key = m.group("book").strip().lower()

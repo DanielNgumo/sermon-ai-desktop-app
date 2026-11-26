@@ -103,3 +103,35 @@ def test_load_number_words_from_csv():
     assert numbers.get("ikũmi na ithathatũ") == 16
     assert numbers.get("kumi na sita") == 16
     assert numbers.get("sixteen") == 16
+
+
+def test_church_connectors_swahili(parser):
+    refs = parser.parse("Yohana sura ya tatu mstari wa kumi na sita")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_church_connectors_with_kitabu_prefix(parser):
+    refs = parser.parse("Kitabu cha Yohana mlango wa 3 mstari wa 16")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_church_connectors_kikuyu(parser):
+    refs = parser.parse("Ibuku ria Johana gicunji kia 3 muhirigo wa 16")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16
+
+
+def test_church_connectors_english(parser):
+    refs = parser.parse("Book of John chapter 3 verse 16")
+    assert len(refs) == 1
+    assert refs[0].book_id == 43
+    assert refs[0].chapter == 3
+    assert refs[0].verse == 16

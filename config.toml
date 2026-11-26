@@ -11,14 +11,16 @@ sample_rate = 16000
 channels = 1
 blocksize = 512              # frames per read callback
 device = ""                  # "" = system default; set to device index or name string
+gain = 2.0                   # software boost (e.g. 2.0) for quiet laptop microphones
 
 [vad]
 mode = "webrtcvad"           # "webrtcvad" | "silero"
-aggressiveness = 2           # webrtcvad 0–3; higher = more aggressive filtering
+aggressiveness = 1           # 1 = balanced for laptop mics; 0 = most sensitive
 frame_ms = 30                # ms per frame (10, 20 or 30)
-min_speech_ms = 300
-max_chunk_ms = 3000
-padding_ms = 300
+min_speech_ms = 400
+max_chunk_ms = 6000          # 6s allows full citation phrase without cutting
+padding_ms = 300             # lead-in ring buffer
+silence_ms = 300             # consecutive silence needed before ending speech chunk
 
 [asr]
 backend = "faster-whisper"   # "faster-whisper" | "transformers"

@@ -22,10 +22,11 @@ class WebRTCVAD:
 
     def __init__(
         self,
-        aggressiveness: int = 2,
+        aggressiveness: int = 1,
         min_speech_ms: int = 300,
-        max_chunk_ms: int = 3000,
+        max_chunk_ms: int = 5000,
         padding_ms: int = 300,
+        silence_ms: int = 300,
         sample_rate: int = SAMPLE_RATE,
     ) -> None:
         self._vad = webrtcvad.Vad(aggressiveness)
@@ -33,11 +34,13 @@ class WebRTCVAD:
         frame_ms = FRAME_MS
         self._frame_samples = sample_rate * frame_ms // 1000
         self._padding_frames = padding_ms // frame_ms
+        self._silence_frames = silence_ms // frame_ms
         self._min_frames = min_speech_ms // frame_ms
         self._max_frames = max_chunk_ms // frame_ms
         self._ring: deque[np.ndarray] = deque(maxlen=self._padding_frames)
         self._triggered = False
         self._voiced_frames: list[np.ndarray] = []
+        self._unvoiced_count = 0
         self._residual = np.empty(0, dtype=np.float32)
 
     def process(self, pcm_float32: np.ndarray) -> list[np.ndarray]:
@@ -62,14 +65,25 @@ class WebRTCVAD:
             if not self._triggered:
                 if is_speech:
                     self._triggered = True
-                    self._voiced_frames.extend(self._ring)
+                    self._voiced_frames = list(self._ring)
+                    self._unvoiced_count = 0
             else:
                 self._voiced_frames.append(frame)
-                if not is_speech or len(self._voiced_frames) >= self._max_frames:
+                if is_speech:
+                    self._unvoiced_count = 0
+                else:
+                    self._unvoiced_count += 1
+
+                # Conclude chunk if trailing silence hangover is met or max chunk length reached
+                if (
+                    self._unvoiced_count >= self._silence_frames
+                    or len(self._voiced_frames) >= self._max_frames
+                ):
                     if len(self._voiced_frames) >= self._min_frames:
                         chunks.append(np.concatenate(self._voiced_frames))
                     self._triggered = False
                     self._voiced_frames = []
+                    self._unvoiced_count = 0
 
         remainder = len(samples) - n_complete
         if remainder > 0:
@@ -86,5 +100,6 @@ class WebRTCVAD:
             chunks.append(np.concatenate(self._voiced_frames))
         self._triggered = False
         self._voiced_frames = []
+        self._unvoiced_count = 0
         self._residual = np.empty(0, dtype=np.float32)
         return chunks

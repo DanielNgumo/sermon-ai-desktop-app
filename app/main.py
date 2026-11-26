@@ -62,6 +62,7 @@ def main() -> None:
         asr_worker=asr_worker,
         match_worker=match_worker,
     )
+    asr_worker.transcript_ready.connect(window.on_transcript)
     match_worker.decision_ready.connect(window.display_decision)
     asr_worker.error_occurred.connect(window.on_pipeline_error)
     match_worker.error_occurred.connect(window.on_pipeline_error)

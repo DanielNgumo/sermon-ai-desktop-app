@@ -156,6 +156,12 @@ class OperatorWindow(QMainWindow):
             f"Tier: {decision.tier.value}  |  Candidates: {len(decision.top_candidates)}"
         )
 
+    @Slot(str, float)
+    def on_transcript(self, text: str, confidence: float) -> None:
+        """Called immediately when ASR transcribes speech."""
+        self._transcript_label.setText(text)
+        self.statusBar().showMessage(f"🎙 Live: \"{text[:60]}\"")
+
     @Slot(str)
     def on_pipeline_error(self, msg: str) -> None:
         self.statusBar().showMessage(f"⚠ {msg}")
