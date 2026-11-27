@@ -24,6 +24,7 @@ class ProjectionWindow(QWidget):
         self._is_live = False
         self._current_ref = ""
         self._current_text = ""
+        self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
         self._setup_ui()
 
     def _setup_ui(self) -> None:
@@ -83,18 +84,21 @@ class ProjectionWindow(QWidget):
         if len(screens) > 1 and 0 < idx < len(screens):
             # Target extended display (TV / Projector) in full screen
             target_screen = screens[idx]
-            self.setWindowFlags(Qt.WindowType.Window | Qt.WindowType.FramelessWindowHint)
+            self.setScreen(target_screen)
             geom = target_screen.geometry()
             self.move(geom.left(), geom.top())
             self.resize(geom.width(), geom.height())
             self.showFullScreen()
+            self.raise_()
         else:
             # Single-screen / primary screen fallback (e.g. laptop preview)
-            self.setWindowFlags(Qt.WindowType.Window)
             if self.isFullScreen():
                 self.showNormal()
+            if screens:
+                self.setScreen(screens[0])
             self.resize(800, 500)
             self.show()
+            self.raise_()
 
     def clear(self) -> None:
         self._ref_label.clear()

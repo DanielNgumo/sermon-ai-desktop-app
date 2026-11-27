@@ -220,10 +220,10 @@ class OperatorWindow(QMainWindow):
             item = QListWidgetItem(f"[{c.score:.0f}]  {ref}  —  {c.text[:80]}")
             self._candidate_list.addItem(item)
 
-        # Auto mode: project HIGH-tier immediately
+        # Auto mode: automatically project matching verses immediately to the audience screen
         if (
             self._mode_combo.currentText() == "Auto"
-            and decision.tier == Tier.HIGH
+            and decision.tier in (Tier.HIGH, Tier.MEDIUM)
             and decision.top_candidates
         ):
             self._project_candidate(decision.top_candidates[0])

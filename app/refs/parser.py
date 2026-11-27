@@ -110,13 +110,33 @@ class ReferenceParser:
         self._aliases = {k.lower(): v for k, v in alias_map.items()}
         self._number_map = number_map
 
+    def _resolve_book(self, raw_book: str) -> Optional[int]:
+        raw = raw_book.strip().lower()
+        if raw in self._aliases:
+            return self._aliases[raw]
+        # Common spelling variants (e.g. Wakorintho vs Wakorinto)
+        variant = raw.replace("wakorintho", "wakorinto").replace("akorintho", "akorinto")
+        if variant in self._aliases:
+            return self._aliases[variant]
+        # In natural speech, conversational lead-in words may precede the book name
+        # (e.g. "soma yohana", "leo tunasoma yohana", "tufungue mathayo", "thoma johana")
+        tokens = raw.split()
+        for n in range(min(len(tokens), 3), 0, -1):
+            cand = " ".join(tokens[-n:])
+            if cand in self._aliases:
+                return self._aliases[cand]
+            cand_var = cand.replace("wakorintho", "wakorinto").replace("akorintho", "akorinto")
+            if cand_var in self._aliases:
+                return self._aliases[cand_var]
+        return None
+
     def parse(self, text: str) -> list[VerseRef]:
         text = words_to_digits(text, self._number_map)
         text = _PREFIX_RE.sub("", text)
         results: list[VerseRef] = []
         for m in _REF_RE.finditer(text):
-            book_key = m.group("book").strip().lower()
-            book_id = self._aliases.get(book_key)
+            book_raw = m.group("book").strip()
+            book_id = self._resolve_book(book_raw)
             if book_id is None:
                 continue
             chapter = int(m.group("chapter"))

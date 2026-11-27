@@ -3,7 +3,7 @@
 # ============================================================
 
 [app]
-mode = "assisted"            # "assisted" | "auto"
+mode = "auto"                # "auto" (default for live church projection) | "assisted"
 language = "kik"             # primary language tag
 
 [audio]

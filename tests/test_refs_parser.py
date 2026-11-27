@@ -12,6 +12,7 @@ ALIASES = {
     "yohana": 43,
     "genesis": 1,
     "mwanzo": 1,        # Kikuyu / Swahili for Genesis
+    "mathayo": 40,
 }
 
 
@@ -135,3 +136,27 @@ def test_church_connectors_english(parser):
     assert refs[0].book_id == 43
     assert refs[0].chapter == 3
     assert refs[0].verse == 16
+
+
+def test_conversational_speech_prefixes(parser):
+    # Test pastors saying "Soma...", "Fungua...", "Tusome...", etc.
+    phrases = [
+        "Soma Yohana 3 16",
+        "fungua Yohana 3 16",
+        "Bwana asifiwe soma Yohana tatu kumi na sita",
+        "Tusome kitabu cha Mathayo 6 33",
+    ]
+    for p in phrases:
+        refs = parser.parse(p)
+        assert len(refs) >= 1
+        assert refs[0].chapter in (3, 6)
+
+
+def test_spelling_variants_wakorintho(parser):
+    # Wakorintho vs Wakorinto alias handling
+    p_with_cor = ReferenceParser({"1 wakorinto": 46})
+    refs = p_with_cor.parse("1 Wakorintho 13:4")
+    assert len(refs) == 1
+    assert refs[0].book_id == 46
+    assert refs[0].chapter == 13
+    assert refs[0].verse == 4
